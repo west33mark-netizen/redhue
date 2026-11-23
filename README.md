@@ -212,3 +212,6 @@ Agent nr. 5 under Agenter: thumbnails (16:9 og 9:16 med sikker zone), farver, sk
 
 ## Rettigheder
 © Mark. Alle rettigheder forbeholdes. Koden er ikke open source, og der er ikke givet nogen licens til at bruge, kopiere eller videresælge den.
+
+## Desktop (privat, Windows)
+`npm run desktop` bygger `desktop-build/REDHUE-DESKTOP.zip`: hele REDHUE inkl. alle 8 serverdele på din egen computer (127.0.0.1:4747), uden Netlify. Kræver kun Node.js. Se `LÆS-MIG.txt` i pakken.
