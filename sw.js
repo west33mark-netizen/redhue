@@ -1,7 +1,7 @@
 // REDHUE service worker. Hæv CACHE ved hver udgivelse (sammen med VERSION i index.html).
-const CACHE = "redhue-beta-8";
+const CACHE = "redhue-beta-9";
 const FONTS = "redhue-fonts"; // beholdes på tværs af versioner
-const ASSETS = ["/", "/index.html", "/manifest.json", "/privatliv.html", "/salg.html", "/avatar.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png"];
+const ASSETS = ["/", "/index.html", "/manifest.json", "/privatliv.html", "/salg.html", "/vejr.html", "/avatar.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png"];
 
 // Ny version installeres i baggrunden og venter, til brugeren trykker "Genstart".
 // Første installation tages i brug med det samme (der er ingen gammel version at vente på).

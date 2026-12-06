@@ -1251,7 +1251,7 @@ let lang = store.get(K.lang,"da");
 const T = {
  da:{
   life:"Liv", lifeSub:"Små apps til hverdagen – sang, nyheder, billig mad, tryg dating, genbrug, stamtræ og hygiejne. Alt bliver på telefonen.",
-  overview:"Overblik", mission:"Mission", pipeline:"Pipeline", wallet:"Wallet", portfolio:"Portefølje", products:"Produkter", agents:"Agenter", settings:"Indstillinger",
+  overview:"Overblik", mission:"Mission", pipeline:"Pipeline", wallet:"Wallet", portfolio:"Portefølje", products:"Produkter", vejr:"Vejr", agents:"Agenter", settings:"Indstillinger",
   hi:"Godmorgen", hiDay:"Hej", hiEve:"Godaften", open:"Åbn →", cashflow:"Pengestrøm · 6 mdr", today:"I dag", activity:"Seneste aktivitet",
   heroMeta:(d,p)=>`Dag ${d} af 90 · ${p}% af månedsmålet`,
   kBal:"Saldo", kIncome30:"Indtægt 30 dage", kAssets:"Aktiver", kXP:"XP",
@@ -1367,7 +1367,7 @@ const T = {
  },
  en:{
   life:"Life", lifeSub:"Small everyday apps – singing, news, cheap meals, safe dating, recycling, family tree and hygiene. Everything stays on your phone.",
-  overview:"Overview", mission:"Mission", pipeline:"Pipeline", wallet:"Wallet", portfolio:"Portfolio", products:"Products", agents:"Agents", settings:"Settings",
+  overview:"Overview", mission:"Mission", pipeline:"Pipeline", wallet:"Wallet", portfolio:"Portfolio", products:"Products", vejr:"Weather", agents:"Agents", settings:"Settings",
   hi:"Good morning", hiDay:"Hi", hiEve:"Good evening", open:"Open →", cashflow:"Cash flow · 6 mo", today:"Today", activity:"Recent activity",
   heroMeta:(d,p)=>`Day ${d} of 90 · ${p}% of monthly goal`,
   kBal:"Balance", kIncome30:"Income 30 days", kAssets:"Assets", kXP:"XP",
@@ -3794,7 +3794,7 @@ const Life=(()=>{
     if(T.dataset.shop!==undefined){ const s=st(); s.food.shop[+T.dataset.shop].done=T.checked; put(s); rFood(); }
     if(T.dataset.hd!==undefined){ const s=st(); const d=s.hyg.days[today()]||(s.hyg.days[today()]={}); d[T.dataset.hd]=T.checked; const keys=Object.keys(s.hyg.days).sort(); keys.slice(0,-60).forEach(k=>delete s.hyg.days[k]); put(s); rHyg(); if(HD.every(([k])=>d[k])) toast(L("Alt klaret i dag 🫧","All done today 🫧")); }
   });
-  function osIcons(){ return APPS.map(a=>`<button class="os-app" data-os="life:${a.id}" style="--c:${a.c}"><span class="ico">${a.ic}</span><span class="t">${esc(L(...a.n))}</span></button>`).join(""); }
+  function osIcons(){ return APPS.map(a=>`<button class="os-app" data-os="life:${a.id}" style="--c:${a.c}"><span class="ico">${a.ic}</span><span class="t">${esc(L(...a.n))}</span></button>`).join("")+`<button class="os-app" data-os="vejr" style="--c:var(--cy)"><span class="ico">🌬️</span><span class="t">${esc(L("Vejr","Weather"))}</span></button>`; }
   function init(){ checkinWatch(); }
   return {render,open,osIcons,init,APPS,NICHE,_st:st};
 })();
@@ -3854,7 +3854,7 @@ function renderOsSheets(){
     ["sos","🆘","SOS",false]
   ].map(([id,i,l,on])=>`<button class="os-q ${on?"on":""}" data-q="${id}"><span class="i">${i}</span>${esc(l)}</button>`).join("");
   $("osPanelChecks").innerHTML=checklistHTML();
-  const all=[["overview","◎","var(--cy)"],...OS_APPS.filter(a=>!a[0].startsWith("q-")),["chat","💬","var(--vi)"],["safe","🛡️","var(--red)"],["settings","⚙︎","var(--muted)"]];
+  const all=[["overview","◎","var(--cy)"],...OS_APPS.filter(a=>!a[0].startsWith("q-")),["vejr","🌬️","var(--cy)"],["chat","💬","var(--vi)"],["safe","🛡️","var(--red)"],["settings","⚙︎","var(--muted)"]];
   $("osAllApps").innerHTML=all.map(osAppHTML).join("");
 }
 $("os").addEventListener("click",e=>{
@@ -3863,6 +3863,7 @@ $("os").addEventListener("click",e=>{
   if(id==="q-in"){ go("wallet"); setTimeout(()=>{ $("wType").value="in"; fillCats(); $("wAmt").focus(); },80); return; }
   if(id==="q-idea"){ go("pipeline"); setTimeout(()=>$("kTitle").focus(),80); return; }
   if(id==="parent"){ chTab="parent"; go("chat"); return; }
+  if(id==="vejr"){ location.href="/vejr.html"; return; }
   if(id.startsWith("life:")){ Life.open(id.slice(5)); return; }
   go(id);
 });
@@ -3901,7 +3902,7 @@ $("osPanel").addEventListener("click",e=>{ const q=e.target.closest("[data-q]");
 });
 // Tryk i ark der åbner en app: luk arket først
 document.addEventListener("click",e=>{ const b=e.target.closest("#osPanel [data-os],#osDrawer [data-os]"); if(!b) return; e.stopPropagation(); hideSheets();
-  const id=b.dataset.os; if(id==="q-in"){ go("wallet"); setTimeout(()=>{ $("wType").value="in"; fillCats(); $("wAmt").focus(); },80); } else if(id==="q-idea"){ go("pipeline"); setTimeout(()=>$("kTitle").focus(),80); } else go(id); },true);
+  const id=b.dataset.os; if(id==="vejr"){ location.href="/vejr.html"; return; } if(id==="q-in"){ go("wallet"); setTimeout(()=>{ $("wType").value="in"; fillCats(); $("wAmt").focus(); },80); } else if(id==="q-idea"){ go("pipeline"); setTimeout(()=>$("kTitle").focus(),80); } else go(id); },true);
 // Tjek i kontrolpanelet: opdatér panel og badge
 document.addEventListener("click",e=>{ if(e.target.closest("#osPanel .check")) setTimeout(()=>{ renderOsSheets(); },0); });
 // Haptik

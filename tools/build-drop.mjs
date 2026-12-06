@@ -7,7 +7,7 @@ import { execSync } from "node:child_process";
 const root = new URL("..", import.meta.url).pathname, out = root + "dist/";
 rmSync(out, { recursive: true, force: true }); mkdirSync(out + "netlify/functions", { recursive: true });
 // 1) Offentlige filer – kun dem, appen bruger
-for (const f of ["index.html", "sw.js", "manifest.json", "avatar.png", "privatliv.html", "salg.html"]) cpSync(root + f, out + f);
+for (const f of ["index.html", "sw.js", "manifest.json", "avatar.png", "privatliv.html", "salg.html", "vejr.html"]) cpSync(root + f, out + f);
 cpSync(root + "icons", out + "icons", { recursive: true });
 // Google Play (TWA): Digital Asset Links skal ligge på /.well-known/assetlinks.json
 cpSync(root + ".well-known", out + ".well-known", { recursive: true });
