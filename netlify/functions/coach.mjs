@@ -5,7 +5,7 @@
 import { json, verifyLicense, limited, preflight } from "../lib/shared.mjs";
 import { SYSTEM, personaSystem, contextBlock } from "../lib/prompts.mjs";
 
-const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
+const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 const MAX_MSGS = 20, MAX_LEN = 2000;
 
 export default async (req) => {
