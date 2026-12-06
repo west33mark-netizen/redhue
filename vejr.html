@@ -30,6 +30,9 @@ svg{width:100%;height:auto;display:block}
 .bar{height:6px;border-radius:3px;background:var(--line);position:relative}.bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,var(--cy),var(--red))}
 .err{color:var(--am);font-size:13px}
 footer{padding:6px 14px 30px;max-width:760px;margin:0 auto;color:var(--mut);font-size:12px}
+input[type=number]{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:7px 9px;font-size:16px;margin-top:4px}
+.alert{background:#2a1418;border:1px solid var(--red);border-radius:14px;padding:10px 14px;margin-bottom:8px;font-size:14px}
+.place{text-align:left;padding:10px}.place b{display:block;font-size:18px}
 .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
 </style>
 </head>
@@ -41,11 +44,23 @@ footer{padding:6px 14px 30px;max-width:760px;margin:0 auto;color:var(--mut);font
   <div id="sug"></div>
 </header>
 <main>
+  <div id="alerts"></div>
   <div class="card" id="now"><div class="mut">Henter vejr…</div></div>
-  <div class="card"><h2>Vind de næste 48 timer (m/s)</h2><div id="wind"></div><div class="mut" style="font-size:12px;margin-top:6px"><span style="color:var(--cy)">●</span> middelvind &nbsp; <span style="color:var(--red)">●</span> vindstød</div></div>
+  <div class="card"><h2>Vind de næste 48 timer (m/s)</h2><div id="wind"></div><div class="mut" style="font-size:12px;margin-top:6px"><span style="color:var(--cy)">●</span> middelvind &nbsp; <span style="color:var(--red)">●</span> vindstød <span id="ensLbl"></span></div></div>
   <div class="card"><h2>Temperatur og regn · 48 timer</h2><div id="temp"></div><div class="mut" style="font-size:12px;margin-top:6px"><span style="color:var(--am)">●</span> temperatur °C &nbsp; <span style="color:var(--cy)">▮</span> regn mm/t</div></div>
   <div class="card"><h2>7 dage</h2><div id="days"></div></div>
   <div class="grid" id="extra"></div>
+  <div class="card" id="flood" hidden><h2>Flodafstrømning · 7 dage</h2><div id="floodC"></div></div>
+  <div class="card" id="arch" hidden><h2>Samme dato de seneste år · maks °C</h2><div id="archC"></div></div>
+  <div class="card"><h2>Gemte steder</h2><div id="saved" class="grid"></div><div class="row" style="margin-top:10px"><button id="save">★ Gem dette sted</button><button id="unsave" hidden>Fjern dette sted</button></div></div>
+  <div class="card"><h2>Alarmer</h2>
+    <div class="grid">
+      <label class="kv"><span class="k">Vindstød over (m/s)</span><input id="aGust" type="number" min="1" max="60" step="1"></label>
+      <label class="kv"><span class="k">Middelvind over (m/s)</span><input id="aWind" type="number" min="1" max="50" step="1"></label>
+      <label class="kv"><span class="k">Regn over (mm/t)</span><input id="aRain" type="number" min="0.5" max="50" step="0.5"></label>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="notif">🔔 Slå notifikationer til</button><span class="mut" style="font-size:12px">Tjekkes de næste 24 timer, når siden er åben.</span></div>
+  </div>
 </main>
 <footer>
   Data: <a style="color:var(--mut)" href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0). Den gratis version er kun til ikke-kommerciel brug. Hvis REDHUE sælges, kræver vejrdata et betalt Open-Meteo-abonnement.
@@ -78,11 +93,16 @@ async function load(){
   const M=`https://marine-api.open-meteo.com/v1/marine?${ll}&current=wave_height,wave_direction,wave_period&timezone=auto`;
   const A=`https://air-quality-api.open-meteo.com/v1/air-quality?${ll}&current=european_aqi,pm2_5,pm10&timezone=auto`;
   const E=`https://api.open-meteo.com/v1/elevation?${ll}`;
-  const [f,m,a,e]=await Promise.allSettled([get(F),get(M),get(A),get(E)]);
+  const EN=`https://ensemble-api.open-meteo.com/v1/ensemble?${ll}&hourly=wind_speed_10m&models=icon_seamless&wind_speed_unit=ms&timezone=auto&forecast_days=3`;
+  const FL=`https://flood-api.open-meteo.com/v1/flood?${ll}&daily=river_discharge&forecast_days=7`;
+  const y1=new Date().getFullYear()-1, y0=y1-9;
+  const AR=`https://archive-api.open-meteo.com/v1/archive?${ll}&start_date=${y0}-01-01&end_date=${y1}-12-31&daily=temperature_2m_max&timezone=auto`;
+  const [f,m,a,e,en,fl,ar]=await Promise.allSettled([get(F),get(M),get(A),get(E),get(EN),get(FL),get(AR)]);
   if(f.status!=="fulfilled"){ $("now").innerHTML=`<div class="err">Kunne ikke hente vejret (${esc(f.reason&&f.reason.message||"netværk")}). Prøv igen om lidt.</div>`; return; }
-  const w=f.value; renderNow(w); renderWind(w); renderTemp(w); renderDays(w);
+  const w=f.value; lastW=w; renderNow(w); renderWind(w,en.status==="fulfilled"?en.value:null); renderTemp(w); renderDays(w);
   renderExtra(w,m.status==="fulfilled"?m.value:null,a.status==="fulfilled"?a.value:null,e.status==="fulfilled"?e.value:null);
-  const miss=[["hav",m],["luft",a],["højde",e]].filter(x=>x[1].status!=="fulfilled").map(x=>x[0]);
+  renderFlood(fl.status==="fulfilled"?fl.value:null); renderArch(ar.status==="fulfilled"?ar.value:null); renderAlerts(w); renderSaved();
+  const miss=[["hav",m],["luft",a],["højde",e],["ensemble",en]].filter(x=>x[1].status!=="fulfilled").map(x=>x[0]);
   if(miss.length) $("err").textContent="Ikke tilgængeligt her: "+miss.join(", ")+" (havdata findes kun ved kyst).";
 }
 function renderNow(w){
@@ -110,7 +130,66 @@ function lines(w,keys,colors,opts){
   const t=w.hourly.time.slice(a,b); for(let i=0;i<t.length;i+=12){ g+=`<text x="${C.x(i)}" y="126" font-size="11" fill="var(--mut)" text-anchor="middle">${t[i].slice(8,10)}/${t[i].slice(5,7)} ${t[i].slice(11,13)}</text>`; }
   return g+"</svg>";
 }
-function renderWind(w){ $("wind").innerHTML=lines(w,["wind_speed_10m","wind_gusts_10m"],["var(--cy)","var(--red)"],{min:0}); }
+let lastW=null;
+// Usikkerhedsbånd: min/max over alle ensemble-medlemmer (nøgler der starter med wind_speed_10m)
+function ensBand(en,w,a,b){
+  if(!en||!en.hourly||!en.hourly.time) return null;
+  const keys=Object.keys(en.hourly).filter(k=>k.startsWith("wind_speed_10m")); if(keys.length<2) return null;
+  const idx=new Map(en.hourly.time.map((t,i)=>[t,i])), lo=[],hi=[];
+  for(let i=a;i<b;i++){ const j=idx.get(w.hourly.time[i]); if(j==null){ lo.push(null); hi.push(null); continue; }
+    const v=keys.map(k=>en.hourly[k][j]).filter(x=>x!=null); lo.push(v.length?Math.min(...v):null); hi.push(v.length?Math.max(...v):null); }
+  return lo.some(x=>x!=null)?{lo,hi,n:keys.length}:null;
+}
+function renderWind(w,en){
+  const [a,b]=now48(w), band=ensBand(en,w,a,b);
+  const sets=[w.hourly.wind_speed_10m.slice(a,b),w.hourly.wind_gusts_10m.slice(a,b)];
+  const C=chart(band?[...sets,band.hi]:sets,{min:0}); let g=C.svg;
+  if(band){ const up=band.hi.map((v,i)=>v==null?null:C.x(i).toFixed(1)+","+C.y(v).toFixed(1)).filter(Boolean), dn=band.lo.map((v,i)=>v==null?null:C.x(i).toFixed(1)+","+C.y(v).toFixed(1)).filter(Boolean).reverse();
+    g+=`<polygon points="${up.concat(dn).join(" ")}" fill="var(--cy)" opacity=".18"/>`; }
+  sets.forEach((s,si)=>{ g+=`<polyline fill="none" stroke="${["var(--cy)","var(--red)"][si]}" stroke-width="2" stroke-linejoin="round" points="${s.map((v,i)=>v==null?"":C.x(i).toFixed(1)+","+C.y(v).toFixed(1)).join(" ")}"/>`; });
+  const t=w.hourly.time.slice(a,b); for(let i=0;i<t.length;i+=12){ g+=`<text x="${C.x(i)}" y="126" font-size="11" fill="var(--mut)" text-anchor="middle">${t[i].slice(8,10)}/${t[i].slice(5,7)} ${t[i].slice(11,13)}</text>`; }
+  $("wind").innerHTML=g+"</svg>";
+  $("ensLbl").innerHTML=band?`&nbsp; <span style="color:var(--cy);opacity:.6">▮</span> usikkerhed (${band.n} modelkørsler)`:"";
+}
+function renderFlood(j){
+  const d=j&&j.daily&&j.daily.river_discharge; const ok=d&&d.some(v=>v!=null); $("flood").hidden=!ok; if(!ok) return;
+  const mx=Math.max(...d.filter(v=>v!=null),1);
+  $("floodC").innerHTML=`<div style="display:flex;gap:6px;align-items:flex-end;height:80px">${d.map(v=>`<div style="flex:1;text-align:center"><div style="height:${Math.max(3,(v||0)/mx*60)}px;background:var(--cy);border-radius:4px 4px 0 0;opacity:.75"></div><div class="mut" style="font-size:11px">${num(v,v<10?1:0)}</div></div>`).join("")}</div><div class="mut" style="font-size:12px;margin-top:4px">m³/s i nærmeste flod (model, ikke en måling).</div>`;
+}
+function renderArch(j){
+  const dd=j&&j.daily; if(!dd||!dd.time){ $("arch").hidden=true; return; }
+  const today=new Date(), md=String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+  const rows=dd.time.map((t,i)=>[t,dd.temperature_2m_max[i]]).filter(x=>x[0].slice(5)===md&&x[1]!=null); $("arch").hidden=!rows.length; if(!rows.length) return;
+  const lo=Math.min(...rows.map(r=>r[1])), hi=Math.max(...rows.map(r=>r[1])), sp=(hi-lo)||1, avg=rows.reduce((s,r)=>s+r[1],0)/rows.length;
+  $("archC").innerHTML=`<div style="display:flex;gap:4px;align-items:flex-end;height:90px">${rows.map(r=>`<div style="flex:1;text-align:center"><div style="height:${14+(r[1]-lo)/sp*50}px;background:var(--am);border-radius:4px 4px 0 0;opacity:.8"></div><div style="font-size:11px">${num(r[1])}</div><div class="mut" style="font-size:10px">${r[0].slice(2,4)}</div></div>`).join("")}</div><div class="mut" style="font-size:12px;margin-top:4px">Gennemsnit ${num(avg,1)}° · laveste ${num(lo)}° · højeste ${num(hi)}°</div>`;
+}
+// Alarmer
+const AK="redhue_vejr_alarm"; let AL; try{ AL=Object.assign({gust:15,wind:10,rain:3,notif:false},JSON.parse(localStorage.getItem(AK)||"{}")); }catch(e){ AL={gust:15,wind:10,rain:3,notif:false}; }
+["Gust","Wind","Rain"].forEach(k=>{ const el=$("a"+k), key=k.toLowerCase(); el.value=AL[key]; el.onchange=()=>{ const v=parseFloat(String(el.value).replace(",",".")); if(isFinite(v)&&v>0){ AL[key]=v; try{ localStorage.setItem(AK,JSON.stringify(AL)); }catch(e){} if(lastW) renderAlerts(lastW); } else el.value=AL[key]; }; });
+let notified="";
+function renderAlerts(w){
+  const [a]=now48(w), n=24, H=w.hourly, hits=[];
+  const chk=(k,lim,lbl,unit)=>{ let best=null; for(let i=a;i<Math.min(a+n,H.time.length);i++){ const v=H[k][i]; if(v!=null&&v>lim&&(!best||v>best.v)) best={v,t:H.time[i]}; } if(best) hits.push(`${lbl} op til <b>${num(best.v,1)} ${unit}</b> (kl. ${best.t.slice(11,16)}) – grænse ${num(lim,1)}`); };
+  chk("wind_gusts_10m",AL.gust,"💨 Vindstød","m/s"); chk("wind_speed_10m",AL.wind,"🌬️ Middelvind","m/s"); chk("precipitation",AL.rain,"🌧️ Regn","mm/t");
+  $("alerts").innerHTML=hits.map(h=>`<div class="alert">⚠️ ${h}</div>`).join("");
+  const sig=place.name+hits.join("|"); if(AL.notif&&hits.length&&sig!==notified&&"Notification" in window&&Notification.permission==="granted"){ notified=sig; try{ new Notification("REDHUE · Vejralarm "+place.name,{body:hits.map(h=>h.replace(/<[^>]+>/g,"")).join("\n")}); }catch(e){} }
+}
+$("notif").onclick=async()=>{ if(!("Notification" in window)){ $("err").textContent="Din browser understøtter ikke notifikationer."; return; }
+  const p=await Notification.requestPermission(); AL.notif=p==="granted"; try{ localStorage.setItem(AK,JSON.stringify(AL)); }catch(e){}
+  $("notif").textContent=AL.notif?"🔔 Notifikationer er slået til":"🔕 Afvist i browseren"; };
+if(AL.notif) $("notif").textContent="🔔 Notifikationer er slået til";
+// Gemte steder (live fliser)
+const SK="redhue_vejr_gemt"; let SV; try{ SV=JSON.parse(localStorage.getItem(SK)||"[]"); if(!Array.isArray(SV)) SV=[]; }catch(e){ SV=[]; }
+const same=(a,b)=>Math.abs(a.lat-b.lat)<.01&&Math.abs(a.lon-b.lon)<.01;
+const saveSV=()=>{ try{ localStorage.setItem(SK,JSON.stringify(SV)); }catch(e){} };
+async function renderSaved(){
+  const isSaved=SV.some(p=>same(p,place)); $("save").hidden=isSaved; $("unsave").hidden=!isSaved;
+  $("saved").innerHTML=SV.length?SV.map((p,i)=>`<button class="place" data-i="${i}"><span class="mut" style="font-size:12px">${esc(p.name)}</span><b id="sv${i}">…</b><span class="mut" style="font-size:12px" id="svw${i}"></span></button>`).join(""):`<div class="mut" style="grid-column:1/-1">Ingen gemte steder endnu.</div>`;
+  SV.forEach(async(p,i)=>{ try{ const j=await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,wind_speed_10m,wind_gusts_10m&wind_speed_unit=ms`); const c=j.current; const e1=$("sv"+i),e2=$("svw"+i); if(e1) e1.textContent=num(c.temperature_2m)+"°"; if(e2) e2.textContent=`💨 ${num(c.wind_speed_10m,1)} (${num(c.wind_gusts_10m)}) m/s`; }catch(e){ const e1=$("sv"+i); if(e1) e1.textContent="–"; } });
+}
+$("saved").onclick=e=>{ const b=e.target.closest("button[data-i]"); if(b) setPlace(SV[+b.dataset.i]); };
+$("save").onclick=()=>{ if(SV.length>=12){ $("err").textContent="Højst 12 gemte steder."; return; } SV.push({name:place.name,lat:place.lat,lon:place.lon}); saveSV(); renderSaved(); };
+$("unsave").onclick=()=>{ SV=SV.filter(p=>!same(p,place)); saveSV(); renderSaved(); };
 function renderTemp(w){ const [a,b]=now48(w); $("temp").innerHTML=lines(w,["temperature_2m"],["var(--am)"],{bars:w.hourly.precipitation.slice(a,b)}); }
 function renderDays(w){
   const d=w.daily, lo=Math.min(...d.temperature_2m_min), hi=Math.max(...d.temperature_2m_max), sp=(hi-lo)||1;
