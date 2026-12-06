@@ -37,7 +37,7 @@ set /p "GP=  GUMROAD_PRODUCT_ID: "
 set "DEV=redhue-%RANDOM%%RANDOM%%RANDOM%"
 if defined AK call %NL% env:set ANTHROPIC_API_KEY "!AK!" >nul
 if defined GP call %NL% env:set GUMROAD_PRODUCT_ID "!GP!" >nul
-call %NL% env:set ANTHROPIC_MODEL "claude-sonnet-5" >nul
+call %NL% env:set ANTHROPIC_MODEL "claude-sonnet-5-5" >nul
 call %NL% env:set REDHUE_DEV_KEY "!DEV!" >nul
 cls
 echo   Variabler sat i Netlify.

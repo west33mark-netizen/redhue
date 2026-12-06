@@ -36,7 +36,7 @@ netlify deploy --prod
 - `ANTHROPIC_API_KEY` – påkrævet
 - `GUMROAD_PRODUCT_ID` – påkrævet (produkt-ID for REDHUE Pro)
 - `REDHUE_DEV_KEY` – valgfri; din egen hemmelige nøgle til at teste agenterne uden køb
-- `ANTHROPIC_MODEL` – valgfri, standard `claude-sonnet-5`
+- `ANTHROPIC_MODEL` – valgfri, standard `claude-sonnet-5-5`
 
 **I `index.html`:** ret `GUMROAD_URL` øverst i scriptet til dit rigtige Gumroad-link.
 **På Gumroad:** slå "Generate a unique license key per sale" til, og sæt evt. redirect til `https://DIT-SITE/?license={license_key}`.

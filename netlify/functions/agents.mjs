@@ -5,11 +5,11 @@ import { AGENTS, REQUIRED, clean } from "../lib/prompts.mjs";
 // Env vars (Netlify → Site configuration → Environment variables):
 //   ANTHROPIC_API_KEY     – required
 //   GUMROAD_PRODUCT_ID    – required (your Gumroad product ID for REDHUE Pro)
-//   ANTHROPIC_MODEL       – optional, default "claude-sonnet-5"
+//   ANTHROPIC_MODEL       – optional, default "claude-sonnet-5-5"
 //   REDHUE_DEV_KEY        – optional, a private key that bypasses Gumroad (for your own testing)
 // Se også coach.mjs (AI-coach) og chat.mjs (fællesskabs-chat), som deler netlify/lib/shared.mjs.
 
-const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
+const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 const RATE_LIMIT = 40;                      // runs per license per hour (per function instance)
 
 const usage = new Map();        // key -> { count, windowStart }
