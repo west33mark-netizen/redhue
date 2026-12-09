@@ -125,19 +125,19 @@ Gennemgå svarene, før de sendes. Du er dataansvarlig.
 - [ ] Opret en udviklerkonto på play.google.com/console (engangsgebyr; personlig konto kræver ID-bekræftelse).
 - [ ] Som ny personlig konto: kør en **lukket test med mindst 12 testere i 14 dage i træk**, før du kan søge om udgivelse. Brug de 30 beta-koder til testerne.
 
-### 3. Lav Android-pakken (uden Mac, uden Android Studio)
-- [ ] Åbn **pwabuilder.com**, indtast `https://redhue.netlify.app`, og vælg **Package for stores → Android**.
-- [ ] Package ID: `app.netlify.redhue.twa` · App name: `REDHUE` · Start URL: `/index.html?app=play#home` (så skjuler appen købsknapperne).
-- [ ] Hent pakken. Den indeholder en `.aab`-fil til Play og en signeringsnøgle – **gem nøglen sikkert**, den kan ikke genskabes.
+### 3. Android-pakken (færdig)
+- [x] `download/REDHUE-play.aab` er bygget (Package ID `app.netlify.redhue.twa`, target API 36) og signeret med din **upload-nøgle** (`redhue-upload.jks` – gem den sikkert, sammen med adgangskoden).
+- [x] `download/REDHUE.apk` er samme app til direkte download.
+- Nye udgaver bygges automatisk af GitHub (workflow "Android-app") ved ændringer i `android/`. Pakkerne bygges usignerede; Claude signerer dem med upload-nøglen.
 
 ### 4. Forbind app og hjemmeside
-- [ ] I Play Console → App integrity → App signing: kopiér **SHA-256-fingeraftrykket**.
-- [ ] Send det til Claude, så indsættes det i `/.well-known/assetlinks.json`. Uden det vises en adresselinje øverst i appen.
+- [x] Upload-nøglens fingeraftryk står allerede i `/.well-known/assetlinks.json` (virker for den direkte APK).
+- [ ] Når appen er oprettet i Play Console: Test og udgivelse → App-integritet → App-signering → kopiér **SHA-256 for app-signeringsnøglen** og send det til Claude. Det skal også i `assetlinks.json`, ellers vises en adresselinje i Play-udgaven.
 
 ### 5. Udfyld og send
 - [ ] Butikstekster og grafik herfra, kategori **Produktivitet**, kontakt-mail, privatlivslink.
 - [ ] Datasikkerhed (udkastet ovenfor), indholdsvurdering, målgruppe 18+ (dating- og AI-funktioner).
-- [ ] Upload `.aab` til lukket test → efter 14 dage: ansøg om produktion.
+- [ ] Upload `download/REDHUE-play.aab` til lukket test → efter 14 dage: ansøg om produktion.
 
 ## Betaling for Pro
 - Butiks-appen viser **ingen købsknapper** (styres af `?app=play` i start-URL'en). Pro låses op med licensnøgle.
